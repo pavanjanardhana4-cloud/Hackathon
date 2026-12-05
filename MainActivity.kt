@@ -38,7 +38,7 @@ import kotlin.math.max
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
-// ───────────────────────── DATA MODELS ─────────────────────────
+
 
 data class BatteryInfo(
     val level: Int = 100,
@@ -62,35 +62,35 @@ data class BatteryForecast(
     val message: String
 )
 
-// A task the user may plan to run. ratePerHour = estimated battery % per hour.
+
 data class TaskProfile(
     val name: String,
     val ratePerHour: Double,
     val usesNetwork: Boolean,
-    val adaptiveFactor: Double,   // multiplier after adaptive optimisation (<1 = saving)
+    val adaptiveFactor: Double,   
     val adaptiveAction: String
 )
 
 data class PlanResult(
-    val totalRate: Double,        // % / hour while tasks run
-    val idleRate: Double,         // % / hour after tasks finish
-    val levels: List<Double>,     // battery level per minute (unclamped)
-    val finalLevel: Double,       // level when the charger is reached
-    val failMinute: Int?,         // minute at which battery hits 0 (null = survives)
-    val probability: Double       // probability the plan completes
+    val totalRate: Double,        
+    val idleRate: Double,        
+    val levels: List<Double>,     
+    val finalLevel: Double,      
+    val failMinute: Int?,         
+    val probability: Double       
 )
 
-// ───────────────────────── CONSTANTS ─────────────────────────
 
-private const val BASELINE_RATE = 2.5       // % / hour background drain
-private const val ADAPTIVE_BASELINE = 0.6   // adaptive plan cuts background drain by 40%
-private const val RESERVE_PERCENT = 5.0     // keep a safety reserve
-private const val OVERLAP_FACTOR = 0.85     // screen/radio shared between concurrent tasks
-private const val SAVER_THRESHOLD = 20.0    // conventional battery saver trigger
-private const val SAVER_FACTOR = 0.85       // conventional saver only trims ~15%
+
+private const val BASELINE_RATE = 2.5       
+private const val ADAPTIVE_BASELINE = 0.6   
+private const val RESERVE_PERCENT = 5.0     
+private const val OVERLAP_FACTOR = 0.85     
+private const val SAVER_THRESHOLD = 20.0    
+private const val SAVER_FACTOR = 0.85       
 
 private const val PREFS = "batterytwin_prefs"
-private const val ADAPTIVE_BRIGHTNESS = 80  // 0-255 scale, about 31%
+private const val ADAPTIVE_BRIGHTNESS = 80  
 
 val taskCatalog = listOf(
     TaskProfile("Navigation", 9.0, true, 0.75, "Lower GPS update rate, dark map theme"),
@@ -103,7 +103,7 @@ val taskCatalog = listOf(
     TaskProfile("Music", 3.0, false, 0.90, "Use offline playback, screen off")
 )
 
-// ───────────────────────── ACTIVITY ─────────────────────────
+
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -128,7 +128,7 @@ fun BatteryTwinApp(context: Context) {
     var batteryHistory by remember { mutableStateOf<List<BatterySample>>(emptyList()) }
     var cpuHistory by remember { mutableStateOf<List<Float>>(emptyList()) }
 
-    // Planner inputs
+    
     var selectedTasks by remember {
         mutableStateOf(setOf("Navigation", "Camera", "Video Recording"))
     }
@@ -136,7 +136,7 @@ fun BatteryTwinApp(context: Context) {
     var chargeInMin by remember { mutableFloatStateOf(180f) }
     var weakSignal by remember { mutableStateOf(false) }
 
-    // Calibration + adaptive state
+    
     var calibrated by remember { mutableStateOf(loadCalibration(context)) }
     var calTask by remember { mutableStateOf(taskCatalog.first().name) }
     var calStartTime by remember { mutableStateOf<Long?>(null) }
@@ -200,7 +200,7 @@ fun BatteryTwinApp(context: Context) {
                         ).takeLast(1800)
             }
 
-            // CPU
+            
             val currentCpu = Process.getElapsedCpuTime()
             val currentTime = SystemClock.elapsedRealtime()
             val cpuDifference = currentCpu - previousCpu
@@ -239,7 +239,7 @@ fun BatteryTwinApp(context: Context) {
         calculateBatteryForecast(batteryHistory, batteryInfo.level, charging)
     }
 
-    // Workload prediction from CPU history (average + trend)
+    
     val avgCpu = if (cpuHistory.isEmpty()) 0f else cpuHistory.average().toFloat()
     val cpuTrend = if (cpuHistory.size >= 10) {
         cpuHistory.takeLast(5).average().toFloat() -
@@ -252,8 +252,7 @@ fun BatteryTwinApp(context: Context) {
         else -> "Light Workload"
     }
 
-    // Future-task simulation: conventional vs BatteryTwin adaptive plan.
-    // Calibrated (measured) rates replace the default estimates.
+    
     val tasks = taskCatalog.filter { it.name in selectedTasks }.map { t ->
         calibrated[t.name]?.let { t.copy(ratePerHour = it) } ?: t
     }
@@ -308,7 +307,7 @@ fun BatteryTwinApp(context: Context) {
                     .format(Locale.getDefault(), minutes, drop)
             else -> {
                 val measured = drop / (minutes / 60.0)
-                // Subtract background drain so only the task's own cost is stored.
+                
                 val rate = (measured - BASELINE_RATE).coerceAtLeast(1.0)
                 saveCalibration(context, calTask, rate)
                 calibrated = calibrated + (calTask to rate)
@@ -365,7 +364,7 @@ fun BatteryTwinApp(context: Context) {
             description = forecast.message
         )
 
-        // History graph
+        
         Card(
             modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
             shape = RoundedCornerShape(16.dp),
@@ -383,7 +382,7 @@ fun BatteryTwinApp(context: Context) {
             }
         }
 
-        // ───────── WORKLOAD ─────────
+        
         SectionTitle("Workload Intelligence")
 
         InfoCard(
@@ -396,7 +395,7 @@ fun BatteryTwinApp(context: Context) {
             )
         )
 
-        // ───────── FUTURE TASK SIMULATION ─────────
+        
         SectionTitle("Future Task Simulation")
 
         Card(
@@ -468,7 +467,7 @@ fun BatteryTwinApp(context: Context) {
             valueColor = verdictColor
         )
 
-        // ───────── ADAPTIVE RESOURCE MANAGEMENT ─────────
+        
         SectionTitle("Adaptive Resource Management")
 
         InfoCard(
@@ -546,7 +545,7 @@ fun BatteryTwinApp(context: Context) {
             }
         }
 
-        // ───────── CALIBRATION ─────────
+        
         SectionTitle("Calibration (learn real task cost)")
 
         Card(
@@ -620,7 +619,7 @@ fun BatteryTwinApp(context: Context) {
             }
         }
 
-        // ───────── COMPARISON ─────────
+        
         SectionTitle("BatteryTwin vs Conventional")
 
         Card(
@@ -651,7 +650,7 @@ fun BatteryTwinApp(context: Context) {
             String.format(Locale.getDefault(), "%.0f%%", adaptive.probability * 100))
         ComparisonRow("Approach", "Reactive (low-battery alert)", "Predictive (plans ahead)")
 
-        // ───────── CPU / RAM / DETAILS ─────────
+        
         Spacer(Modifier.height(20.dp))
         SectionTitle("CPU Monitoring")
         InfoCard(
@@ -683,7 +682,7 @@ fun BatteryTwinApp(context: Context) {
     }
 }
 
-// ───────────────────────── CALIBRATION + ADAPTIVE HELPERS ─────────────────────────
+
 
 private fun loadCalibration(context: Context): Map<String, Double> {
     val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -704,8 +703,8 @@ private fun clearCalibration(context: Context) {
     editor.apply()
 }
 
-// Reads the battery directly, so calibration doesn't depend on the 2-second loop.
-// Returns Pair(levelPercent, isCharging) or null.
+
+
 private fun readBatteryNow(context: Context): Pair<Int, Boolean>? {
     val i = context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
         ?: return null
@@ -727,7 +726,7 @@ private fun openWriteSettings(context: Context) {
     context.startActivity(intent)
 }
 
-// Lowers system brightness and remembers the original values so they can be restored.
+
 private fun applyAdaptiveBrightness(context: Context): Boolean {
     if (!Settings.System.canWrite(context)) return false
     val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -764,7 +763,7 @@ private fun restoreBrightness(context: Context) {
     prefs.edit().putBoolean("adaptive_active", false).apply()
 }
 
-// ───────────────────────── SIMULATION ENGINE ─────────────────────────
+
 
 private fun simulatePlan(
     tasks: List<TaskProfile>,
@@ -788,7 +787,7 @@ private fun simulatePlan(
     val idleRate = BASELINE_RATE * (if (adaptive) ADAPTIVE_BASELINE else 1.0) * tempFactor
     val totalRate = (taskRate * tempFactor) + idleRate
 
-    // Minute-by-minute projection until the next charging opportunity
+    
     val levels = ArrayList<Double>(chargeInMin + 1)
     var level = startLevel.toDouble()
     levels.add(level)
@@ -796,7 +795,7 @@ private fun simulatePlan(
 
     for (m in 1..chargeInMin) {
         var rate = if (m <= durationMin) totalRate else idleRate
-        // Conventional systems only react at the saver threshold.
+        
         if (!adaptive && level <= SAVER_THRESHOLD) rate *= SAVER_FACTOR
         level -= rate / 60.0
         levels.add(level)
@@ -805,7 +804,7 @@ private fun simulatePlan(
 
     val finalLevel = levels.last()
     val consumed = (startLevel - finalLevel).coerceAtLeast(0.1)
-    val sigma = max(1.0, consumed * 0.20)   // ±20% uncertainty in consumption
+    val sigma = max(1.0, consumed * 0.20)   
     val probability = normalCdf((finalLevel - RESERVE_PERCENT) / sigma)
 
     return PlanResult(totalRate, idleRate, levels, finalLevel, failMinute, probability)
@@ -825,7 +824,7 @@ private fun erf(x: Double): Double {
 private fun formatLevel(v: Double): String =
     if (v <= 0.0) "0% (empty)" else String.format(Locale.getDefault(), "%.0f%%", v)
 
-// ───────────────────────── FORECAST ─────────────────────────
+
 
 private fun calculateBatteryForecast(
     samples: List<BatterySample>,
@@ -884,7 +883,7 @@ private fun formatDuration(totalMinutes: Long): String {
     return if (hours > 0) "$hours hr $minutes min" else "$minutes min"
 }
 
-// ───────────────────────── GRAPHS ─────────────────────────
+
 
 @Composable
 fun BatteryGraph(samples: List<BatterySample>) {
@@ -940,7 +939,7 @@ fun ComparisonGraph(conventional: List<Double>, adaptive: List<Double>) {
     }
 }
 
-// ───────────────────────── UI COMPONENTS ─────────────────────────
+
 
 @Composable
 fun SectionTitle(title: String) {
